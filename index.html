@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>三元一次线性方程组的几何意义——无解</title>
+  <style>
+    :root {
+      --bg-a: #0b1120;
+      --bg-b: #111827;
+      --panel-bg: rgba(15, 23, 42, 0.82);
+      --panel-border: rgba(148, 163, 184, 0.24);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #172554 0%, var(--bg-b) 48%, var(--bg-a) 100%);
+      color: var(--text-main);
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating Glass Cards */
+    .card {
+      position: fixed;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+      z-index: 10;
+    }
+
+    /* Top-left Header & Proof Panel */
+    .info-card {
+      top: 16px;
+      left: 16px;
+      width: min(360px, calc(100vw - 32px));
+      padding: 16px 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 4px 0 12px 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .eq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .eq-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: border-color 0.2s, opacity 0.2s;
+    }
+
+    .eq-item.hidden-plane {
+      opacity: 0.42;
+    }
+
+    .eq-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .swatch.p1 { background: var(--blue); box-shadow: 0 0 10px rgba(59, 130, 246, 0.7); }
+    .swatch.p2 { background: var(--green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.7); }
+    .swatch.p3 { background: var(--red); box-shadow: 0 0 10px rgba(239, 68, 68, 0.7); }
+
+    .eq-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .eq-main {
+      color: #f8fafc;
+      font-weight: 600;
+      font-family: "Times New Roman", "Inter", serif;
+      letter-spacing: 0.2px;
+    }
+
+    .eq-sub {
+      color: #cbd5e1;
+      font-size: 11px;
+    }
+
+    /* Toggle Switch */
+    .toggle-btn {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(100, 116, 139, 0.45);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+      padding: 0;
+    }
+
+    .toggle-btn::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f8fafc;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-btn.active.p1 { background: var(--blue); }
+    .toggle-btn.active.p2 { background: var(--green); }
+    .toggle-btn.active.p3 { background: var(--red); }
+
+    .toggle-btn.active::after {
+      transform: translateX(16px);
+    }
+
+    .proof-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 3px solid var(--amber);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .proof-box strong {
+      color: #fcd34d;
+    }
+
+    /* Bottom Control Bar */
+    .controls-card {
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.12s, border-color 0.18s;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn.primary {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(59, 130, 246, 0.65);
+      color: #bfdbfe;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: rgba(59, 130, 246, 0.36);
+    }
+
+    .ctrl-btn.highlight {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.58);
+      color: #fde68a;
+    }
+
+    .ctrl-btn.highlight:hover {
+      background: rgba(245, 158, 11, 0.32);
+    }
+
+    /* Hint Pill */
+    .hint-pill {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hint-pill span {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    /* Share & QR Helper Panel */
+    .share-card {
+      top: 58px;
+      right: 16px;
+      width: min(330px, calc(100vw - 32px));
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .share-card.open {
+      display: flex;
+    }
+
+    .share-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .close-btn:hover {
+      color: #f8fafc;
+      background: rgba(148, 163, 184, 0.15);
+    }
+
+    .share-note {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .share-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .share-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+
+    .share-input:focus {
+      border-color: var(--blue);
+    }
+
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    #qrCanvas {
+      width: 176px;
+      height: 176px;
+      display: block;
+    }
+
+    .qr-caption {
+      font-size: 11px;
+      color: #334155;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    .share-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .share-status {
+      font-size: 11.5px;
+      color: #fde68a;
+      min-height: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .info-card {
+        top: 10px;
+        left: 10px;
+        width: calc(100vw - 20px);
+        padding: 12px 14px;
+      }
+      .title { font-size: 15px; }
+      .subtitle { display: none; }
+      .hint-pill { display: none; }
+      .share-card {
+        top: auto;
+        bottom: 68px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+      }
+      .controls-card {
+        bottom: 10px;
+        padding: 6px;
+        gap: 6px;
+      }
+      .ctrl-btn {
+        padding: 7px 10px;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="sceneCanvas"></canvas>
+  </div>
+
+  <!-- Info & Proof Panel -->
+  <div class="card info-card">
+    <div class="badge">● 空间几何验证 · 无公共交点</div>
+    <h1 class="title">三元一次线性方程组的几何意义——无解</h1>
+    <p class="subtitle">平行四边形表示平面，虚线表示空间直角坐标系</p>
+
+    <div class="eq-list">
+      <div class="eq-item" id="row-p1">
+        <div class="eq-left">
+          <div class="swatch p1"></div>
+          <div class="eq-text">
+            <div class="eq-main">P₁: 4x₁ + 8x₂ + 4x₃ = 5</div>
+            <div class="eq-sub">化简：x₁ + 2x₂ + x₃ = 1.25</div>
+          </div>
+        </div>
+        <button class="toggle-btn active p1" id="toggle-p1" title="显示/隐藏平面 P₁" aria-label="显示或隐藏平面 P1"></button>
+      </div>
+
+      <div class="eq-item" id="row-p2">
+        <div class="eq-left">
+          <div class="swatch p2"></div>
+          <div class="eq-text">
+            <div class="eq-main">P₂: 5x₁ + 6x₂ + 7x₃ = 5</div>
+            <div class="eq-sub">分别与 P₁、P₃ 相交于两条平行直线</div>
+          </div>
+        </div>
+        <button class="toggle-btn active p2" id="toggle-p2" title="显示/隐藏平面 P₂" aria-label="显示或隐藏平面 P2"></button>
+      </div>
+
+      <div class="eq-item" id="row-p3">
+        <div class="eq-left">
+          <div class="swatch p3"></div>
+          <div class="eq-text">
+            <div class="eq-main">P₃: 3x₁ + 6x₂ + 3x₃ = 9</div>
+            <div class="eq-sub">化简：x₁ + 2x₂ + x₃ = 3</div>
+          </div>
+        </div>
+        <button class="toggle-btn active p3" id="toggle-p3" title="显示/隐藏平面 P₃" aria-label="显示或隐藏平面 P3"></button>
+      </div>
+    </div>
+
+    <div class="proof-box">
+      <strong>结论：</strong>平面 <strong>P₁</strong> 与 <strong>P₃</strong> 的法向量均为 <strong>(1, 2, 1)</strong>，相互平行且不重合（1.25 ≠ 3），故三个平面没有公共交点，原方程组<strong>无解</strong>。
+    </div>
+  </div>
+
+  <!-- Gesture Hint -->
+  <div class="hint-pill">
+    <span>拖动</span> 旋转视角 · <span>滚轮</span> 缩放
+  </div>
+
+  <!-- Built-in QR Code & Shareable Link Helper Panel -->
+  <div class="card share-card" id="share-panel" role="dialog" aria-label="分享链接与二维码助手">
+    <div class="share-header">
+      <span>分享链接与二维码助手</span>
+      <button class="close-btn" id="btn-close-share" title="关闭" aria-label="关闭分享面板">✕</button>
+    </div>
+    <div class="share-note">
+      本地文件（<code>file://</code>）无法直接生成教师可访问的公网链接。请先将本 HTML 文件上传至静态托管（如 GitHub Pages、Netlify Drop 或 Vercel），再将生成的网址粘贴到下方生成二维码。
+    </div>
+    <div class="share-input-row">
+      <input
+        type="url"
+        class="share-input"
+        id="share-url-input"
+        placeholder="粘贴已托管的 https:// 链接..."
+        aria-label="粘贴已托管的链接"
+      />
+      <button class="ctrl-btn primary" id="btn-gen-qr">生成</button>
+    </div>
+    <div class="qr-wrap">
+      <canvas id="qrCanvas" width="176" height="176"></canvas>
+      <div class="qr-caption" id="qr-caption">等待输入公网链接</div>
+    </div>
+    <div class="share-actions">
+      <button class="ctrl-btn" id="btn-copy-link">复制链接</button>
+      <button class="ctrl-btn" id="btn-download-qr">下载二维码 PNG</button>
+    </div>
+    <div class="share-status" id="share-status"></div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <div class="card controls-card">
+    <button class="ctrl-btn primary" id="btn-autorotate">⏸ 暂停旋转</button>
+    <button class="ctrl-btn" id="btn-zoom-in">放大 (+)</button>
+    <button class="ctrl-btn" id="btn-zoom-out">缩小 (−)</button>
+    <button class="ctrl-btn" id="btn-reset">重置视角</button>
+    <button class="ctrl-btn highlight" id="btn-parallel">正视平行面</button>
+    <button class="ctrl-btn" id="btn-share">分享 / 二维码</button>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("sceneCanvas");
+      const ctx = canvas.getContext("2d");
+      const container = document.getElementById("canvas-container");
+
+      // ---------- 3D Camera & State ----------
+      const state = {
+        yaw: -0.68,           // horizontal rotation (rad)
+        pitch: 0.42,          // vertical rotation (rad)
+        zoom: 1.0,            // zoom multiplier
+        targetYaw: -0.68,
+        targetPitch: 0.42,
+        targetZoom: 1.0,
+        autoRotate: true,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0,
+        visible: { p1: true, p2: true, p3: true },
+        lerpingCamera: false
+      };
+
+      const defaultCamera = { yaw: -0.68, pitch: 0.42, zoom: 1.0 };
+
+      // Camera angle looking straight along the planes P1 & P3:
+      // Their normal is n = (1, 2, 1). We want the camera viewing vector to be perpendicular to n.
+      // Choosing a view direction perpendicular to (1,2,1), e.g., (-2, 1, 0), shows P1 & P3 edge-on
+      // so the parallel gap between them is unmistakably clear!
+      const parallelCamera = { yaw: -2.03, pitch: 0.08, zoom: 1.24 };
+
+      // ---------- Vector Math Helpers ----------
+      function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+      function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function scale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+      function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function cross(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+      }
+      function norm(a) {
+        const len = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / len, a[1] / len, a[2] / len];
+      }
+
+      // ---------- Build 3D Geometry for Planes & Intersections ----------
+      const center = [0.2, 0.8, 0.2];
+
+      function buildParallelogram(normal, d, uDir, vDir, halfU, halfV, gridCount, style) {
+        const n = norm(normal);
+        const u = norm(uDir);
+        const v = norm(vDir);
+
+        const dist = (dot(normal, center) - d) / dot(normal, normal);
+        const anchor = sub(center, scale(normal, dist));
+
+        const p0 = add(anchor, add(scale(u, -halfU), scale(v, -halfV)));
+        const p1 = add(anchor, add(scale(u,  halfU), scale(v, -halfV)));
+        const p2 = add(anchor, add(scale(u,  halfU), scale(v,  halfV)));
+        const p3 = add(anchor, add(scale(u, -halfU), scale(v,  halfV)));
+
+        const quads = [];
+        for (let i = 0; i < gridCount; i++) {
+          const s0 = -halfU + (2 * halfU * i) / gridCount;
+          const s1 = -halfU + (2 * halfU * (i + 1)) / gridCount;
+          for (let j = 0; j < gridCount; j++) {
+            const t0 = -halfV + (2 * halfV * j) / gridCount;
+            const t1 = -halfV + (2 * halfV * (j + 1)) / gridCount;
+            const q0 = add(anchor, add(scale(u, s0), scale(v, t0)));
+            const q1 = add(anchor, add(scale(u, s1), scale(v, t0)));
+            const q2 = add(anchor, add(scale(u, s1), scale(v, t1)));
+            const q3 = add(anchor, add(scale(u, s0), scale(v, t1)));
+            quads.push([q0, q1, q2, q3]);
+          }
+        }
+
+        const gridLines = [];
+        for (let i = 1; i < gridCount; i++) {
+          const s = -halfU + (2 * halfU * i) / gridCount;
+          gridLines.push([
+            add(anchor, add(scale(u, s), scale(v, -halfV))),
+            add(anchor, add(scale(u, s), scale(v,  halfV)))
+          ]);
+          const t = -halfV + (2 * halfV * i) / gridCount;
+          gridLines.push([
+            add(anchor, add(scale(u, -halfU), scale(v, t))),
+            add(anchor, add(scale(u,  halfU), scale(v, t)))
+          ]);
+        }
+
+        return {
+          key: style.key,
+          normal: n,
+          corners: [p0, p1, p2, p3],
+          quads,
+          gridLines,
+          fill: style.fill,
+          border: style.border,
+          grid: style.grid,
+          label: style.label
+        };
+      }
+
+      const n13 = [1, 2, 1];
+      const u13 = [-2, 1, 0];
+      const v13 = cross(n13, u13);
+
+      const planeP1 = buildParallelogram(n13, 1.25, u13, v13, 3.6, 3.0, 6, {
+        key: "p1",
+        fill: "rgba(59, 130, 246, 0.34)",
+        border: "#60a5fa",
+        grid: "rgba(191, 219, 254, 0.25)",
+        label: "P₁"
+      });
+
+      const planeP3 = buildParallelogram(n13, 3.0, u13, v13, 3.6, 3.0, 6, {
+        key: "p3",
+        fill: "rgba(239, 68, 68, 0.34)",
+        border: "#f87171",
+        grid: "rgba(254, 202, 202, 0.25)",
+        label: "P₃"
+      });
+
+      const n2 = [5, 6, 7];
+      const intDir = norm(cross(n13, n2));
+      const v2 = norm(cross(n2, intDir));
+
+      const planeP2 = buildParallelogram(n2, 5.0, intDir, v2, 3.8, 3.1, 6, {
+        key: "p2",
+        fill: "rgba(16, 185, 129, 0.34)",
+        border: "#34d399",
+        grid: "rgba(167, 243, 208, 0.25)",
+        label: "P₂"
+      });
+
+      const planes = [planeP1, planeP2, planeP3];
+
+      // Exact intersection lines P1∩P2 and P3∩P2
+      const l1Base = [0.625, 0.3125, 0];
+      const l2Origin = [-2, 2.5, 0];
+      const l2Base = add(l2Origin, scale(intDir, dot(sub(center, l2Origin), intDir)));
+      const l1Centered = add(l1Base, scale(intDir, dot(sub(center, l1Base), intDir)));
+
+      function makeSegment(base, dir, halfLen) {
+        const pts = [];
+        const steps = 16;
+        for (let i = 0; i < steps; i++) {
+          const t0 = -halfLen + (2 * halfLen * i) / steps;
+          const t1 = -halfLen + (2 * halfLen * (i + 1)) / steps;
+          pts.push([add(base, scale(dir, t0)), add(base, scale(dir, t1))]);
+        }
+        return pts;
+      }
+
+      const intersectionP1P2 = makeSegment(l1Centered, intDir, 3.3);
+      const intersectionP3P2 = makeSegment(l2Base, intDir, 3.3);
+
+      // ---------- 3D Projection Engine ----------
+      let width = 0, height = 0, dpr = 1;
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = container.clientWidth;
+        height = container.clientHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function rotatePoint(p) {
+        const x = p[0] - center[0];
+        const y = p[1] - center[1];
+        const z = p[2] - center[2];
+
+        const cy = Math.cos(state.yaw);
+        const sy = Math.sin(state.yaw);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z;
+
+        const cp = Math.cos(state.pitch);
+        const sp = Math.sin(state.pitch);
+        return [rx, ry * cp - rz * sp, ry * sp + rz * cp];
+      }
+
+      function project(p) {
+        const [rx, ry, rz] = rotatePoint(p);
+        const camDist = 11.5;
+        const baseScale = Math.min(width, height) * 0.115 * state.zoom;
+        const perspective = camDist / (camDist + ry + 0.001);
+        return {
+          x: width * 0.5 + rx * baseScale * perspective,
+          y: height * 0.52 - rz * baseScale * perspective,
+          depth: ry
+        };
+      }
+
+      function drawArrowhead(fromPt, toPt, color) {
+        const angle = Math.atan2(toPt.y - fromPt.y, toPt.x - fromPt.x);
+        const size = 9;
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(toPt.x, toPt.y);
+        ctx.lineTo(
+          toPt.x - size * Math.cos(angle - Math.PI / 6),
+          toPt.y - size * Math.sin(angle - Math.PI / 6)
+        );
+        ctx.lineTo(
+          toPt.x - size * Math.cos(angle + Math.PI / 6),
+          toPt.y - size * Math.sin(angle + Math.PI / 6)
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function render() {
+        if (state.lerpingCamera && !state.isDragging) {
+          const ease = 0.12;
+          state.yaw += (state.targetYaw - state.yaw) * ease;
+          state.pitch += (state.targetPitch - state.pitch) * ease;
+          state.zoom += (state.targetZoom - state.zoom) * ease;
+          if (
+            Math.abs(state.targetYaw - state.yaw) < 0.002 &&
+            Math.abs(state.targetPitch - state.pitch) < 0.002 &&
+            Math.abs(state.targetZoom - state.zoom) < 0.002
+          ) {
+            state.lerpingCamera = false;
+          }
+        } else if (state.autoRotate && !state.isDragging) {
+          state.yaw += 0.0042;
+        }
+
+        ctx.clearRect(0, 0, width, height);
+
+        const drawList = [];
+
+        const axisLen = 4.4;
+        const axisNeg = -2.2;
+        const axes = [
+          { from: [axisNeg, 0, 0], to: [axisLen, 0, 0], color: "#cbd5e1", label: "x₁" },
+          { from: [0, axisNeg, 0], to: [0, axisLen, 0], color: "#cbd5e1", label: "x₂" },
+          { from: [0, 0, axisNeg], to: [0, 0, axisLen], color: "#cbd5e1", label: "x₃" }
+        ];
+
+        axes.forEach((ax) => {
+          const segs = 12;
+          for (let i = 0; i < segs; i++) {
+            const t0 = i / segs;
+            const t1 = (i + 1) / segs;
+            const a = [
+              ax.from[0] + (ax.to[0] - ax.from[0]) * t0,
+              ax.from[1] + (ax.to[1] - ax.from[1]) * t0,
+              ax.from[2] + (ax.to[2] - ax.from[2]) * t0
+            ];
+            const b = [
+              ax.from[0] + (ax.to[0] - ax.from[0]) * t1,
+              ax.from[1] + (ax.to[1] - ax.from[1]) * t1,
+              ax.from[2] + (ax.to[2] - ax.from[2]) * t1
+            ];
+            const pa = project(a);
+            const pb = project(b);
+            drawList.push({
+              depth: (pa.depth + pb.depth) * 0.5,
+              draw: () => {
+                ctx.save();
+                ctx.strokeStyle = ax.color;
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([7, 5]);
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pb.x, pb.y);
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          }
+        });
+
+        planes.forEach((plane) => {
+          if (!state.visible[plane.key]) return;
+
+          plane.quads.forEach((q) => {
+            const p0 = project(q[0]);
+            const p1 = project(q[1]);
+            const p2 = project(q[2]);
+            const p3 = project(q[3]);
+            const avgDepth = (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25;
+            drawList.push({
+              depth: avgDepth,
+              draw: () => {
+                ctx.save();
+                ctx.fillStyle = plane.fill;
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.lineTo(p3.x, p3.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+              }
+            });
+          });
+
+          plane.gridLines.forEach((seg) => {
+            const pa = project(seg[0]);
+            const pb = project(seg[1]);
+            drawList.push({
+              depth: (pa.depth + pb.depth) * 0.5 - 0.01,
+              draw: () => {
+                ctx.save();
+                ctx.strokeStyle = plane.grid;
+                ctx.lineWidth = 0.85;
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pb.x, pb.y);
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          });
+
+          for (let i = 0; i < 4; i++) {
+            const a = plane.corners[i];
+            const b = plane.corners[(i + 1) % 4];
+            const pa = project(a);
+            const pb = project(b);
+            drawList.push({
+              depth: (pa.depth + pb.depth) * 0.5 - 0.02,
+              draw: () => {
+                ctx.save();
+                ctx.strokeStyle = plane.border;
+                ctx.lineWidth = 2.2;
+                ctx.lineJoin = "round";
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pb.x, pb.y);
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          }
+        });
+
+        if (state.visible.p1 && state.visible.p2) {
+          intersectionP1P2.forEach((seg) => {
+            const pa = project(seg[0]);
+            const pb = project(seg[1]);
+            drawList.push({
+              depth: (pa.depth + pb.depth) * 0.5 - 0.05,
+              draw: () => {
+                ctx.save();
+                ctx.strokeStyle = "#fde047";
+                ctx.lineWidth = 3.2;
+                ctx.lineCap = "round";
+                ctx.shadowColor = "rgba(250, 204, 21, 0.7)";
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pb.x, pb.y);
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          });
+        }
+
+        if (state.visible.p3 && state.visible.p2) {
+          intersectionP3P2.forEach((seg) => {
+            const pa = project(seg[0]);
+            const pb = project(seg[1]);
+            drawList.push({
+              depth: (pa.depth + pb.depth) * 0.5 - 0.05,
+              draw: () => {
+                ctx.save();
+                ctx.strokeStyle = "#fb923c";
+                ctx.lineWidth = 3.2;
+                ctx.lineCap = "round";
+                ctx.shadowColor = "rgba(251, 146, 60, 0.7)";
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pb.x, pb.y);
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          });
+        }
+
+        drawList.sort((a, b) => b.depth - a.depth);
+        for (let i = 0; i < drawList.length; i++) {
+          drawList[i].draw();
+        }
+
+        const origin = project([0, 0, 0]);
+        ctx.save();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(origin.x, origin.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "bold 13px 'Times New Roman', Inter, sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText("O", origin.x - 14, origin.y + 15);
+        ctx.restore();
+
+        axes.forEach((ax) => {
+          const pFrom = project([ax.to[0] * 0.85, ax.to[1] * 0.85, ax.to[2] * 0.85]);
+          const pTip = project(ax.to);
+          drawArrowhead(pFrom, pTip, "#f8fafc");
+          ctx.save();
+          ctx.font = "italic bold 16px 'Times New Roman', Inter, sans-serif";
+          ctx.fillStyle = "#f8fafc";
+          ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+          ctx.shadowBlur = 4;
+          ctx.fillText(ax.label, pTip.x + 8, pTip.y + 5);
+          ctx.restore();
+        });
+
+        planes.forEach((plane) => {
+          if (!state.visible[plane.key]) return;
+          const corner = project(plane.corners[2]);
+          ctx.save();
+          ctx.font = "bold 14px 'Inter', sans-serif";
+          ctx.fillStyle = plane.border;
+          ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+          ctx.shadowBlur = 6;
+          ctx.fillText(plane.label, corner.x + 6, corner.y - 6);
+          ctx.restore();
+        });
+
+        requestAnimationFrame(render);
+      }
+
+      // ---------- Interactions (Mouse + Touch) ----------
+      function onPointerDown(clientX, clientY) {
+        state.isDragging = true;
+        state.lerpingCamera = false;
+        state.lastX = clientX;
+        state.lastY = clientY;
+      }
+
+      function onPointerMove(clientX, clientY) {
+        if (!state.isDragging) return;
+        const dx = clientX - state.lastX;
+        const dy = clientY - state.lastY;
+        state.lastX = clientX;
+        state.lastY = clientY;
+        state.yaw += dx * 0.008;
+        state.pitch = Math.max(-1.42, Math.min(1.42, state.pitch + dy * 0.008));
+      }
+
+      function onPointerUp() {
+        state.isDragging = false;
+      }
+
+      container.addEventListener("mousedown", (e) => onPointerDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => onPointerMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", onPointerUp);
+
+      container.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1 && state.isDragging) {
+          onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchend", onPointerUp);
+
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        state.lerpingCamera = false;
+        const factor = e.deltaY > 0 ? 0.92 : 1.09;
+        state.zoom = Math.max(0.45, Math.min(2.6, state.zoom * factor));
+      }, { passive: false });
+
+      // ---------- UI Buttons ----------
+      const btnAuto = document.getElementById("btn-autorotate");
+      function updateAutoBtn() {
+        btnAuto.textContent = state.autoRotate ? "⏸ 暂停旋转" : "▶ 自动旋转";
+      }
+
+      btnAuto.addEventListener("click", () => {
+        state.autoRotate = !state.autoRotate;
+        updateAutoBtn();
+      });
+
+      document.getElementById("btn-zoom-in").addEventListener("click", () => {
+        state.lerpingCamera = false;
+        state.zoom = Math.min(2.6, state.zoom * 1.18);
+      });
+
+      document.getElementById("btn-zoom-out").addEventListener("click", () => {
+        state.lerpingCamera = false;
+        state.zoom = Math.max(0.45, state.zoom * 0.85);
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        state.targetYaw = defaultCamera.yaw;
+        state.targetPitch = defaultCamera.pitch;
+        state.targetZoom = defaultCamera.zoom;
+        state.lerpingCamera = true;
+      });
+
+      document.getElementById("btn-parallel").addEventListener("click", () => {
+        state.autoRotate = false;
+        updateAutoBtn();
+        state.targetYaw = parallelCamera.yaw;
+        state.targetPitch = parallelCamera.pitch;
+        state.targetZoom = parallelCamera.zoom;
+        state.lerpingCamera = true;
+      });
+
+      ["p1", "p2", "p3"].forEach((key) => {
+        const btn = document.getElementById(`toggle-${key}`);
+        const row = document.getElementById(`row-${key}`);
+        btn.addEventListener("click", () => {
+          state.visible[key] = !state.visible[key];
+          btn.classList.toggle("active", state.visible[key]);
+          row.classList.toggle("hidden-plane", !state.visible[key]);
+        });
+      });
+
+      // ---------- Built-in Offline QR Code Generator (Byte Mode, Version 1-6 fallback) ----------
+      const QRCodeGenerator = (function () {
+        // GF(256) arithmetic for Reed-Solomon ECC (Low error correction)
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        function gfMul(a, b) {
+          return (a === 0 || b === 0) ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], EXP[i]);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const msg = data.slice().concat(new Array(ecLen).fill(0));
+          for (let i = 0; i < data.length; i++) {
+            const factor = msg[i];
+            if (factor !== 0) {
+              for (let j = 0; j < gen.length; j++) {
+                msg[i + j] ^= gfMul(gen[j], factor);
+              }
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        // Version specs (L level): [size, dataBytes, ecBytes]
+        const SPECS = {
+          1: [21, 19, 7],
+          2: [25, 34, 10],
+          3: [29, 55, 15],
+          4: [33, 80, 20],
+          5: [37, 108, 26],
+          6: [41, 136, 36]
+        };
+
+        const ALIGNMENT_CENTERS = {
+          2: [6, 18],
+          3: [6, 22],
+          4: [6, 26],
+          5: [6, 30],
+          6: [6, 34]
+        };
+
+        function chooseVersion(byteLen) {
+          for (let v = 1; v <= 6; v++) {
+            if (byteLen + 2 <= SPECS[v][1]) return v;
+          }
+          return null;
+        }
+
+        function placeFinder(modules, isFunction, r, c) {
+          const size = modules.length;
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const rr = r + dr;
+              const cc = c + dc;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              const isDark =
+                (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) ||
+                (dc >= 0 && dc <= 6 && (dr === 0 || dr === 6)) ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+              modules[rr][cc] = isDark;
+              isFunction[rr][cc] = true;
+            }
+          }
+        }
+
+        function placeAlignment(modules, isFunction, r, c) {
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const isDark = Math.max(Math.abs(dr), Math.abs(dc)) === 2 || (dr === 0 && dc === 0);
+              modules[r + dr][c + dc] = isDark;
+              isFunction[r + dr][c + dc] = true;
+            }
+          }
+        }
+
+        function buildMatrix(text) {
+          const bytes = Array.from(new TextEncoder().encode(text));
+          const version = chooseVersion(bytes.length);
+          if (!version) return null;
+
+          const [size, dataCap, ecCap] = SPECS[version];
+          const bits = [];
+          function pushBits(val, len) {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+          }
+
+          // Byte mode indicator (0100) + character count
+          pushBits(0b0100, 4);
+          pushBits(bytes.length, 8);
+          for (const b of bytes) pushBits(b, 8);
+
+          const maxBits = dataCap * 8;
+          const termLen = Math.min(4, maxBits - bits.length);
+          pushBits(0, termLen);
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          const dataBytes = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let byte = 0;
+            for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+            dataBytes.push(byte);
+          }
+          const padBytes = [0xec, 0x11];
+          let padIdx = 0;
+          while (dataBytes.length < dataCap) {
+            dataBytes.push(padBytes[padIdx % 2]);
+            padIdx++;
+          }
+
+          const ecBytes = rsEncode(dataBytes, ecCap);
+          const finalBytes = dataBytes.concat(ecBytes);
+
+          const modules = Array.from({ length: size }, () => new Array(size).fill(false));
+          const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
+
+          placeFinder(modules, isFunction, 0, 0);
+          placeFinder(modules, isFunction, size - 7, 0);
+          placeFinder(modules, isFunction, 0, size - 7);
+
+          if (version >= 2) {
+            const centers = ALIGNMENT_CENTERS[version];
+            for (const r of centers) {
+              for (const c of centers) {
+                if (!isFunction[r][c]) placeAlignment(modules, isFunction, r, c);
+              }
+            }
+          }
+
+          // Timing patterns
+          for (let i = 8; i < size - 8; i++) {
+            const dark = i % 2 === 0;
+            modules[6][i] = dark;
+            isFunction[6][i] = true;
+            modules[i][6] = dark;
+            isFunction[i][6] = true;
+          }
+
+          // Reserve format info areas
+          for (let i = 0; i < 9; i++) {
+            if (i < size) {
+              isFunction[8][i] = true;
+              isFunction[i][8] = true;
+            }
+          }
+          for (let i = 0; i < 7; i++) {
+            isFunction[size - 1 - i][8] = true;
+            isFunction[8][size - 1 - i] = true;
+          }
+          modules[size - 8][8] = true;
+          isFunction[size - 8][8] = true;
+
+          // Data placement (mask 0: (r + c) % 2 === 0)
+          let bitIndex = 0;
+          const totalBits = finalBytes.length * 8;
+          let dir = -1;
+          for (let col = size - 1; col > 0; col -= 2) {
+            if (col === 6) col = 5;
+            for (let rowOffset = 0; rowOffset < size; rowOffset++) {
+              const row = dir === -1 ? size - 1 - rowOffset : rowOffset;
+              for (let cOff = 0; cOff < 2; cOff++) {
+                const c = col - cOff;
+                if (isFunction[row][c]) continue;
+                let bit = 0;
+                if (bitIndex < totalBits) {
+                  bit = (finalBytes[bitIndex >> 3] >> (7 - (bitIndex & 7))) & 1;
+                  bitIndex++;
+                }
+                const mask = (row + c) % 2 === 0;
+                modules[row][c] = (bit === 1) !== mask;
+              }
+            }
+            dir *= -1;
+          }
+
+          // Format info for ECC L (01) + Mask 0 (000) => BCH(15,5) = 0x77c0 -> 0x5412
+          const formatBits = 0x5412;
+          for (let i = 0; i < 15; i++) {
+            const dark = ((formatBits >> (14 - i)) & 1) === 1;
+            if (i < 6) modules[i][8] = dark;
+            else if (i === 6) modules[7][8] = dark;
+            else if (i === 7) modules[8][8] = dark;
+            else if (i === 8) modules[8][7] = dark;
+            else modules[8][14 - i] = dark;
+
+            if (i < 8) modules[8][size - 1 - i] = dark;
+            else modules[size - 15 + i][8] = dark;
+          }
+
+          return modules;
+        }
+
+        function draw(canvasEl, text) {
+          const c = canvasEl.getContext("2d");
+          const w = canvasEl.width;
+          const h = canvasEl.height;
+          c.fillStyle = "#ffffff";
+          c.fillRect(0, 0, w, h);
+
+          const modules = buildMatrix(text);
+          if (!modules) {
+            c.fillStyle = "#334155";
+            c.font = "12px sans-serif";
+            c.textAlign = "center";
+            c.fillText("链接过长，请缩短网址", w / 2, h / 2);
+            return false;
+          }
+
+          const count = modules.length;
+          const quiet = 2;
+          const cell = Math.floor(Math.min(w, h) / (count + quiet * 2));
+          const offsetX = Math.floor((w - count * cell) / 2);
+          const offsetY = Math.floor((h - count * cell) / 2);
+
+          c.fillStyle = "#0f172a";
+          for (let r = 0; r < count; r++) {
+            for (let col = 0; col < count; col++) {
+              if (modules[r][col]) {
+                c.fillRect(offsetX + col * cell, offsetY + r * cell, cell, cell);
+              }
+            }
+          }
+          return true;
+        }
+
+        return { draw };
+      })();
+
+      // ---------- Share Panel Wiring ----------
+      const sharePanel = document.getElementById("share-panel");
+      const shareInput = document.getElementById("share-url-input");
+      const qrCanvas = document.getElementById("qrCanvas");
+      const qrCaption = document.getElementById("qr-caption");
+      const shareStatus = document.getElementById("share-status");
+
+      function updateQrFromInput() {
+        const raw = shareInput.value.trim();
+        if (!raw) {
+          shareStatus.textContent = "请输入已部署的公网链接（例如 https://...）。";
+          const qctx = qrCanvas.getContext("2d");
+          qctx.fillStyle = "#ffffff";
+          qctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
+          qrCaption.textContent = "等待输入公网链接";
+          return;
+        }
+        const ok = QRCodeGenerator.draw(qrCanvas, raw);
+        qrCaption.textContent = raw;
+        shareStatus.textContent = ok
+          ? (raw.startsWith("file:") ? "提示：本地 file:// 链接无法在他人手机打开。" : "二维码已生成，可扫码或下载提交。")
+          : "链接超出离线 QR 容量（建议控制在 ~100 字符内）。";
+      }
+
+      document.getElementById("btn-share").addEventListener("click", () => {
+        sharePanel.classList.toggle("open");
+        if (sharePanel.classList.contains("open") && !shareInput.value.trim()) {
+          if (window.location.protocol.startsWith("http")) {
+            shareInput.value = window.location.href;
+          }
+          updateQrFromInput();
+        }
+      });
+
+      document.getElementById("btn-close-share").addEventListener("click", () => {
+        sharePanel.classList.remove("open");
+      });
+
+      document.getElementById("btn-gen-qr").addEventListener("click", updateQrFromInput);
+      shareInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") updateQrFromInput();
+      });
+
+      document.getElementById("btn-copy-link").addEventListener("click", () => {
+        const val = shareInput.value.trim();
+        if (!val) {
+          shareStatus.textContent = "没有可复制的链接。";
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(
+            () => { shareStatus.textContent = "已复制链接到剪贴板。"; },
+            () => { shareStatus.textContent = "请手动选择输入框中的链接复制。"; }
+          );
+        } else {
+          shareInput.select();
+          document.execCommand("copy");
+          shareStatus.textContent = "已复制链接到剪贴板。";
+        }
+      });
+
+      document.getElementById("btn-download-qr").addEventListener("click", () => {
+        const val = shareInput.value.trim();
+        if (!val) {
+          shareStatus.textContent = "请先生成二维码再下载。";
+          return;
+        }
+        const a = document.createElement("a");
+        a.download = "linear-system-3d-qr.png";
+        a.href = qrCanvas.toDataURL("image/png");
+        a.click();
+        shareStatus.textContent = "已导出二维码 PNG。";
+      });
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("load", () => {
+        resize();
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>
